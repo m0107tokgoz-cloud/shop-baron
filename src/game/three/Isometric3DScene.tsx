@@ -9,12 +9,12 @@ import {
   buildCashBundle,
   buildMachineGroup,
   buildMiniCar,
-  buildProductMesh,
   buildStreetLamp,
   buildStreetTree,
   type AnimatedMachine,
   type ArticulatedCharacter,
 } from './builders';
+import { createProductMesh, getProductIcon } from './products';
 import {
   createAsphaltTexture,
   createAwningTexture,
@@ -765,13 +765,17 @@ export function Isometric3DScene({
       activeMachine.group.position.set(-2.25, 0, -2.0);
       venueGroup.add(activeMachine.group);
 
-      // Pre-populate 3 product items on conveyor so the scene looks immediately alive
+      // Pre-populate 3 product items on conveyor & 1 display item on sales counter so scene looks immediately alive
       for (let i = 0; i < 3; i++) {
-        const item = buildProductMesh(p.venue.sectorId, p.venue.accent);
+        const item = createProductMesh(p.venue);
         item.position.set(0, 0.8 + i * 0.26, 0);
         conveyorGroup.add(item);
         conveyorItems.push(item);
       }
+      const counterPreview = createProductMesh(p.venue);
+      counterPreview.position.copy(COUNTER_POS).add(_v1.set(-0.45, 0.94, 0));
+      scene.add(counterPreview);
+      counterItems.push(counterPreview);
 
       // Re-tint street corner & lighting feel on theme change
       lamp1.bulbMat.emissiveIntensity = isDark ? 2.2 : 0.25;
@@ -947,8 +951,9 @@ export function Isometric3DScene({
         }
         return;
       }
+      const icon = getProductIcon(propsRef.current.venue);
       const tex = createBadgeSpriteTexture(
-        `×${c.orderRemaining}`,
+        `${icon} ×${c.orderRemaining}`,
         c.kind === 'vip' ? '#FEF3C7' : '#FFFFFF',
         c.kind === 'vip' ? '#B45309' : '#0F172A',
         c.kind === 'vip' ? '#F59E0B' : propsRef.current.venue.accent,
@@ -957,7 +962,7 @@ export function Isometric3DScene({
         c.orderSprite = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }),
         );
-        c.orderSprite.scale.set(1.3, 0.65, 1);
+        c.orderSprite.scale.set(1.5, 0.72, 1);
         c.orderSprite.position.set(0, 2.38, 0);
         c.char.root.add(c.orderSprite);
       } else {
@@ -1025,7 +1030,7 @@ export function Isometric3DScene({
       prodTimer -= dt;
       if (prodTimer <= 0 && conveyorItems.length < 6) {
         prodTimer = prodRate;
-        const item = buildProductMesh(p.venue.sectorId, p.venue.accent);
+        const item = createProductMesh(p.venue);
         const hIdx = conveyorItems.length;
         item.position.set(0, 0.8 + hIdx * 0.25, 0);
         conveyorGroup.add(item);

@@ -33,7 +33,7 @@ jobs:
       - name: Build
         run: npm run build -- --base=./
         env:
-          VITE_ADSGRAM_BLOCK_ID: ${{ secrets.VITE_ADSGRAM_BLOCK_ID }}
+          VITE_ADSGRAM_BLOCK_ID: ${{ secrets.VITE_ADSGRAM_BLOCK_ID || '68184' }}
           VITE_ADMIN_TELEGRAM_ID: ${{ secrets.VITE_ADMIN_TELEGRAM_ID }}
 
       - name: Upload Pages artifact

@@ -88,7 +88,7 @@ export async function showRewardedAd(
   displayTitle: string,
   rewardText: string,
 ): Promise<boolean> {
-  const blockId = (import.meta.env.VITE_ADSGRAM_BLOCK_ID as string | undefined)?.trim();
+  const blockId = (import.meta.env.VITE_ADSGRAM_BLOCK_ID as string | undefined)?.trim() || '68184';
 
   if (blockId && window.Adsgram?.init) {
     try {

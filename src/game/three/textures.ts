@@ -407,7 +407,7 @@ export function createBadgeSpriteTexture(
   ctx.stroke();
 
   ctx.fillStyle = fgHex;
-  ctx.font = '700 44px "JetBrains Mono", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 40px "JetBrains Mono", "Plus Jakarta Sans", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, 128, 56);
