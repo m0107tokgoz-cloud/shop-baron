@@ -1,0 +1,6 @@
+{
+  "name": "Zincir İmparatorluğu 1000",
+  "description": "1.000 benzersiz mekândan oluşan 2.5D izometrik Telegram Mini App işletme (Tycoon) oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
