@@ -4,7 +4,6 @@ import { CatalogModal } from './components/CatalogModal';
 import { ManagementPanel } from './components/ManagementPanel';
 import {
   AdminModal,
-  AdSimModal,
   DecorCrateModal,
   OfflineModal,
   PickThreeModal,
@@ -36,18 +35,17 @@ import { t } from './game/i18n';
 import {
   exportSaveJson,
   getTelegramUserName,
+  initAdsgramController,
   initTelegramWebApp,
   loadGameState,
   parseImportedSaveJson,
   playSfx,
   purchaseStarsPack,
-  registerAdModalLauncher,
   saveGameState,
   showRewardedAd,
   triggerHaptic,
 } from './game/services';
 import type {
-  ActiveAdModal,
   ActiveTab,
   AdminConfig,
   AdPlacementKey,
@@ -71,7 +69,6 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [prestigeOpen, setPrestigeOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [adModal, setAdModal] = useState<ActiveAdModal | null>(null);
   const [pickThreeOpen, setPickThreeOpen] = useState(false);
   const [pickThreeSeed, setPickThreeSeed] = useState(0);
   const [offlineInfo, setOfflineInfo] = useState<{ open: boolean; amount: BigNum; seconds: number }>({
@@ -119,10 +116,10 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Init Telegram WebApp, Ad Modal bridge, and Offline Earnings check
+  // Init Telegram WebApp, single AdsGram AdController instance (blockId: 68219), and Offline Earnings check
   useEffect(() => {
     initTelegramWebApp();
-    registerAdModalLauncher((modal) => setAdModal(modal));
+    initAdsgramController();
 
     const { state: loaded, offlineSeconds } = loadGameState();
     if (offlineSeconds >= 60) {
@@ -135,11 +132,8 @@ export default function App() {
       const timer = window.setTimeout(() => setTourOpen(true), 450);
       return () => {
         window.clearTimeout(timer);
-        registerAdModalLauncher(null);
       };
     }
-
-    return () => registerAdModalLauncher(null);
   }, []);
 
   // Sync Tailwind v4 .dark class on <html>
@@ -477,25 +471,20 @@ export default function App() {
 
   const handleWatchAd = useCallback(
     async (key: AdPlacementKey) => {
-      const lang = stateRef.current.language;
-      const dict = t(lang);
-      const titles: Record<AdPlacementKey, [string, string]> = {
-        turbo_3x: [dict.adTurboTitle, dict.adTurboDesc],
-        vip_bus: [dict.adVipTitle, dict.adVipDesc],
-        cash_rain: [dict.adCashRainTitle, dict.adCashRainDesc],
-        free_upgrade: [dict.adFreeUpgTitle, dict.adFreeUpgDesc],
-        venue_discount: [dict.adDiscountTitle, dict.adDiscountDesc],
-        pick_three: [dict.adPickThreeTitle, dict.adPickThreeDesc],
-        decor_crate: [dict.adDecorTitle, dict.adDecorDesc],
-        chain_2x: [dict.adChain2xTitle, dict.adChain2xDesc],
-        golden_hour: [dict.adGoldenTitle, dict.adGoldenDesc],
-        offline_3x: [dict.adOfflineTitle, dict.adOfflineDesc],
-      };
-      const [title, desc] = titles[key];
-      const ok = await showRewardedAd(key, title, desc);
-      if (ok) applyAdReward(key);
+      const res = await showRewardedAd();
+      if (res.ok) {
+        applyAdReward(key);
+        return;
+      }
+      if (res.reason === 'busy') return;
+      const dict = t(stateRef.current.language);
+      if (res.reason === 'unavailable') {
+        showToast(dict.adUnavailableMsg);
+      } else {
+        showToast(dict.adCancelledMsg);
+      }
     },
-    [applyAdReward],
+    [applyAdReward, showToast],
   );
 
   // --- Telegram Stars Pack Purchase ---
@@ -836,16 +825,6 @@ export default function App() {
           setState(fresh);
           saveGameState(fresh);
           setAdminOpen(false);
-        }}
-      />
-
-      <AdSimModal
-        modal={adModal}
-        language={state.language}
-        onDone={(completed) => {
-          const current = adModal;
-          setAdModal(null);
-          current?.resolve(completed);
         }}
       />
 

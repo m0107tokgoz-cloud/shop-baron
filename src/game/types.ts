@@ -211,10 +211,3 @@ export interface GameState {
 }
 
 export type ActiveTab = 'upgrade' | 'ads' | 'stars' | 'rank' | 'venues';
-
-export interface ActiveAdModal {
-  placement: AdPlacementKey;
-  title: string;
-  rewardText: string;
-  resolve: (completed: boolean) => void;
-}

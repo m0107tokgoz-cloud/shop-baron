@@ -1,8 +1,20 @@
 import { bnParse } from './bignum';
 import { createInitialGameState, DEFAULT_ADMIN_CONFIG } from './economy';
-import type { ActiveAdModal, AdPlacementKey, GameState, StarsPackDef } from './types';
+import type { GameState, StarsPackDef } from './types';
 
 const STORAGE_KEY = 'zincir_1000_tycoon_save_v1';
+
+export interface AdsgramShowResult {
+  done: boolean;
+  description?: string;
+  state?: 'load' | 'render' | 'playing' | 'destroy';
+  error?: boolean;
+}
+
+export interface AdsgramController {
+  show: () => Promise<AdsgramShowResult>;
+  destroy?: () => void;
+}
 
 declare global {
   interface Window {
@@ -27,9 +39,7 @@ declare global {
       };
     };
     Adsgram?: {
-      init: (opts: { blockId: string; debug?: boolean }) => {
-        show: () => Promise<{ done: boolean; description?: string; state?: string; error?: boolean }>;
-      };
+      init: (opts: { blockId: string; debug?: boolean }) => AdsgramController;
     };
   }
 }
@@ -75,44 +85,52 @@ export function triggerHaptic(style: 'light' | 'medium' | 'heavy' = 'light'): vo
   }
 }
 
-// --- Rewarded Ad Service (AdsGram SDK + Dev Simulation Fallback) ---
-type AdModalLauncher = (modal: ActiveAdModal) => void;
-let adModalLauncher: AdModalLauncher | null = null;
+// --- Rewarded Ad Service (AdsGram SDK, single init with blockId "68219") ---
+const ADSGRAM_BLOCK_ID = '68219';
 
-export function registerAdModalLauncher(fn: AdModalLauncher | null): void {
-  adModalLauncher = fn;
+let adController: AdsgramController | null = null;
+let adInitAttempted = false;
+let isAdShowing = false;
+
+export type RewardedAdResult =
+  | { ok: true }
+  | { ok: false; reason: 'busy' | 'unavailable' | 'cancelled' | 'error' };
+
+export function initAdsgramController(): AdsgramController | null {
+  if (adInitAttempted) return adController;
+  adInitAttempted = true;
+  try {
+    if (typeof window !== 'undefined' && window.Adsgram?.init) {
+      adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+    }
+  } catch {
+    adController = null;
+  }
+  return adController;
 }
 
-export async function showRewardedAd(
-  placementKey: AdPlacementKey,
-  displayTitle: string,
-  rewardText: string,
-): Promise<boolean> {
-  const blockId = (import.meta.env.VITE_ADSGRAM_BLOCK_ID as string | undefined)?.trim() || '68184';
-
-  if (blockId && window.Adsgram?.init) {
-    try {
-      const controller = window.Adsgram.init({ blockId });
-      const res = await controller.show();
-      return Boolean(res?.done);
-    } catch {
-      // Fallback to preview simulation if SDK fails inside web preview
-    }
+export function showRewardedAd(): Promise<RewardedAdResult> {
+  if (isAdShowing) {
+    return Promise.resolve({ ok: false, reason: 'busy' });
   }
 
-  // Clean in-app simulation modal for preview / dev / no blockId
-  return new Promise<boolean>((resolve) => {
-    if (!adModalLauncher) {
-      resolve(true);
-      return;
-    }
-    adModalLauncher({
-      placement: placementKey,
-      title: displayTitle,
-      rewardText,
-      resolve,
+  if (!adController) {
+    return Promise.resolve({ ok: false, reason: 'unavailable' });
+  }
+
+  isAdShowing = true;
+  return adController
+    .show()
+    .then((res): RewardedAdResult => {
+      if (res && res.done === false) {
+        return { ok: false, reason: 'cancelled' };
+      }
+      return { ok: true };
+    })
+    .catch((): RewardedAdResult => ({ ok: false, reason: 'error' }))
+    .finally(() => {
+      isAdShowing = false;
     });
-  });
 }
 
 // --- Telegram Stars Purchase Service ---

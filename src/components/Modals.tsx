@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Check,
   Crown,
   Download,
   Gift,
@@ -20,87 +19,9 @@ import { ERA_THEMES, SECTOR_BY_ID, STARS_PACKS } from '../game/catalog';
 import { t } from '../game/i18n';
 import { isAuthorizedAdmin } from '../game/services';
 import type { BigNum } from '../game/bignum';
-import type { ActiveAdModal, AdminConfig, DecorItem, EraThemeId, GameState, VenueDef } from '../game/types';
+import type { AdminConfig, DecorItem, EraThemeId, GameState, VenueDef } from '../game/types';
 
-// --- 1. Rewarded Ad Simulation Player ---
-export function AdSimModal({
-  modal,
-  language,
-  onDone,
-}: {
-  modal: ActiveAdModal | null;
-  language: GameState['language'];
-  onDone: (completed: boolean) => void;
-}) {
-  const tr = t(language);
-  const [left, setLeft] = useState(3);
-
-  useEffect(() => {
-    if (!modal) return;
-    setLeft(3);
-    const id = window.setInterval(() => {
-      setLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [modal]);
-
-  if (!modal) return null;
-
-  const ready = left <= 0;
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-[#1C1917] text-stone-100 border border-stone-700 p-5 space-y-4 animate-pop-in">
-        <div className="flex items-center justify-between text-xs text-stone-400">
-          <span>{tr.adSimLabel}</span>
-          <span className="font-mono-num">{ready ? tr.adSimReady : `${left}s`}</span>
-        </div>
-
-        <div className="aspect-video rounded-xl bg-gradient-to-br from-teal-900 via-stone-900 to-amber-900/70 border border-stone-700/80 flex flex-col items-center justify-center p-4 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3">
-            {ready ? <Check className="w-6 h-6" /> : <Play className="w-6 h-6 fill-current" />}
-          </div>
-          <div className="font-display text-lg font-bold">{modal.title}</div>
-          <div className="text-xs text-stone-300 mt-1">{modal.rewardText}</div>
-        </div>
-
-        <div className="h-1.5 rounded-full bg-stone-800 overflow-hidden">
-          <div
-            className="h-full bg-amber-500 transition-all duration-1000 ease-linear"
-            style={{ width: `${((3 - left) / 3) * 100}%` }}
-          />
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => onDone(false)}
-            className="h-11 px-4 rounded-xl bg-stone-800 text-stone-300 text-xs font-semibold cursor-pointer"
-          >
-            {tr.adSimCancel}
-          </button>
-          <button
-            type="button"
-            disabled={!ready}
-            onClick={() => onDone(true)}
-            className={`flex-1 h-11 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-              ready ? 'bg-amber-500 text-stone-950 hover:bg-amber-400' : 'bg-stone-700 text-stone-400 cursor-not-allowed'
-            }`}
-          >
-            {ready ? tr.adSimClaim : tr.adSimWait}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// --- 2. Offline Earnings Welcome Back Modal ---
+// --- 1. Offline Earnings Welcome Back Modal ---
 export function OfflineModal({
   open,
   amount,

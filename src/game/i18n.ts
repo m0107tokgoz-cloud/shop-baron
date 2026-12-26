@@ -120,12 +120,9 @@ const TR = {
   decorAllOwned: 'Tüm nadir dekorlar açıldı! Yerine küçük kasa bonusu kazandın.',
   greatBtn: 'Harika',
 
-  // Ad player modal
-  adSimLabel: 'Ödüllü Reklam Önizleme',
-  adSimWait: 'Ödülün hazırlanıyor...',
-  adSimReady: 'Ödül hazır!',
-  adSimClaim: 'Ödülü Al',
-  adSimCancel: 'Vazgeç',
+  // Rewarded ad feedback
+  adUnavailableMsg: 'Reklam yüklenemedi. Reklam engelleyiciyi kontrol edip tekrar dene.',
+  adCancelledMsg: 'Reklam tamamlanmadı, ödül verilmedi.',
 
   // Settings
   settingsTitle: 'Ayarlar',
@@ -309,11 +306,8 @@ const EN: typeof TR = {
   decorAllOwned: 'All rare decors unlocked! Small cash bonus awarded instead.',
   greatBtn: 'Awesome',
 
-  adSimLabel: 'Rewarded Ad Preview',
-  adSimWait: 'Preparing your reward...',
-  adSimReady: 'Reward ready!',
-  adSimClaim: 'Claim Reward',
-  adSimCancel: 'Cancel',
+  adUnavailableMsg: 'Ad could not be loaded. Please check your connection or ad blocker.',
+  adCancelledMsg: 'Ad was not completed, no reward granted.',
 
   settingsTitle: 'Settings',
   languageLabel: 'Language',
